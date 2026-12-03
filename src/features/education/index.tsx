@@ -18,21 +18,23 @@ export function WeekCard({ week, actions, highlight }: { week: number; actions?:
       subtitle={`Baby is about the size of ${g.size}: about ${g.lengthCm.replace(/^~/, '')} cm${g.weightG ? `, ${g.weightG.replace(/^~/, '')} g` : ''} (${g.measure === 'CRL' ? 'crown–rump length' : 'head to heel'}, approximate).`}
       actions={actions}
     >
-      <div className="grid grid-3">
+      <div className="stack">
+      <div className="grid grid-lists">
         <div>
           <strong>Baby's development</strong>
-          <ul className="small">{g.baby.map((x) => <li key={x}>{x}</li>)}</ul>
+          <ul className="small list">{g.baby.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
         <div>
           <strong>Common for mother</strong>
-          <ul className="small">{g.mother.map((x) => <li key={x}>{x}</li>)}</ul>
+          <ul className="small list">{g.mother.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
         <div>
           <strong>What the clinic checks or offers</strong>
-          <ul className="small">{g.clinic.map((x) => <li key={x}>{x}</li>)}</ul>
+          <ul className="small list">{g.clinic.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       </div>
       <Note><strong>Tip:</strong> {g.tip}</Note>
+      </div>
     </Card>
   );
 }
@@ -40,11 +42,11 @@ export function WeekCard({ week, actions, highlight }: { week: number; actions?:
 export function StageGuideCard({ guide }: { guide: StageGuide }) {
   return (
     <Card title={guide.title} subtitle={guide.intro}>
-      <div className="grid grid-3">
+      <div className="grid grid-lists">
         {guide.sections.map((s) => (
           <div key={s.heading}>
             <strong>{s.heading}</strong>
-            <ul className="small">{s.items.map((x) => <li key={x}>{x}</li>)}</ul>
+            <ul className="small list">{s.items.map((x) => <li key={x}>{x}</li>)}</ul>
           </div>
         ))}
       </div>
@@ -55,12 +57,24 @@ export function StageGuideCard({ guide }: { guide: StageGuide }) {
 function WarningCard({ items }: { items: string[] }) {
   return (
     <Card title="Warning signs – when to call the clinic" subtitle="Call the clinic or labour ward straight away; in an emergency call 112." flag="red">
-      <ul className="small">{items.map((x) => <li key={x}>{x}</li>)}</ul>
+      <ul className="small list">{items.map((x) => <li key={x}>{x}</li>)}</ul>
     </Card>
   );
 }
 
 const printButton = <Button onClick={() => window.print()}>Print handout</Button>;
+
+function WeekNav({ week, onChange, current }: { week: number; onChange: (w: number) => void; current?: number }) {
+  return (
+    <div className="row gap-s wrap">
+      <Button variant="ghost" disabled={week <= WEEK_MIN} onClick={() => onChange(clampWeek(week - 1))}>← Week {clampWeek(week - 1)}</Button>
+      {current != null && week !== current && <Button variant="ghost" onClick={() => onChange(current)}>This week</Button>}
+      <Button variant="ghost" disabled={week >= WEEK_MAX} onClick={() => onChange(clampWeek(week + 1))}>Week {clampWeek(week + 1)} →</Button>
+      <div className="spacer" />
+      {current != null && printButton}
+    </div>
+  );
+}
 
 export function EducationTab({ patient: p }: { patient: Patient }) {
   const ga = p.stage === 'pregnancy' ? patientGA(p) : undefined;
@@ -98,18 +112,8 @@ export function EducationTab({ patient: p }: { patient: Patient }) {
   }
   return (
     <div className="stack">
-      <WeekCard
-        week={week}
-        highlight={week === current ? `Now: ${formatGA(ga)}` : undefined}
-        actions={
-          <>
-            <Button variant="ghost" disabled={week <= WEEK_MIN} onClick={() => setWeek(clampWeek(week - 1))}>← Previous week</Button>
-            {week !== current && <Button variant="ghost" onClick={() => setWeek(current)}>This week</Button>}
-            <Button variant="ghost" disabled={week >= WEEK_MAX} onClick={() => setWeek(clampWeek(week + 1))}>Next week →</Button>
-            {printButton}
-          </>
-        }
-      />
+      <WeekNav week={week} onChange={setWeek} current={current} />
+      <WeekCard week={week} highlight={week === current ? `Now: ${formatGA(ga)}` : undefined} />
       <WarningCard items={PREGNANCY_WARNINGS} />
     </div>
   );
@@ -136,6 +140,7 @@ export function EducationGuide() {
       />
       {tab === 'pregnancy' && (
         <>
+          <WeekNav week={week} onChange={setWeek} />
           <Card>
             <div className="stack-s">
               <label className="row gap-m">
@@ -151,6 +156,7 @@ export function EducationGuide() {
                 />
               </label>
               <div className="row gap-s wrap">
+                <span className="muted small">Jump to:</span>
                 {quick.map((q) => (
                   <Button key={q.w} variant={week === q.w ? 'secondary' : 'ghost'} onClick={() => setWeek(q.w)}>{q.label}</Button>
                 ))}

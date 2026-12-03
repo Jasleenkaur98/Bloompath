@@ -13,16 +13,15 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="logo">Bloom<span>Path</span></div>
-      <nav className="nav stack-s" style={{ gap: 2 }}>
+      <nav className="nav stack-s" style={{ gap: 2 }} aria-label="Main">
         <NavLink to="/" end className={link}>Today {redCount > 0 && <span className="nav-count">{redCount}</span>}</NavLink>
         <NavLink to="/patients" className={link}>Patients</NavLink>
         <div className="nav-label">Reference</div>
         <NavLink to="/library" className={link}>Complications</NavLink>
-        <NavLink to="/guide" className={link}>Week-by-week guide</NavLink>
+        <NavLink to="/guide" className={link}><span className="nav-long">Week-by-week guide</span><span className="nav-short">Guide</span></NavLink>
       </nav>
       <div className="sidebar-foot">
-        Demo with fictional patients. Data stays in this browser.
-        <br />
+        <span className="sidebar-foot-text">Demo with fictional patients. Data stays in this browser.</span>
         <button onClick={() => { if (confirm('Reset all demo data?')) resetDemo(); }}>Reset demo data</button>
       </div>
     </aside>
@@ -45,7 +44,7 @@ export default function App() {
               <Route path="/library" element={<ComplicationLibrary />} />
               <Route path="/guide" element={<EducationGuide />} />
             </Routes>
-            <p className="disclaimer">BloomPath provides decision support only. Alerts and schedules follow common guideline thresholds and must be reviewed by the clinic's medical lead; the clinician makes every clinical decision.</p>
+            <footer className="disclaimer">BloomPath provides decision support only. Alerts and schedules follow common guideline thresholds and must be reviewed by the clinic's medical lead; the clinician makes every clinical decision.</footer>
           </main>
         </div>
       </HashRouter>

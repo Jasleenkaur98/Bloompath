@@ -7,7 +7,7 @@ import {
   applicableScreenings, bmi, bmiCategory, bpFlag, computeAlerts, daysBetween, fhrFlag, formatDate, formatGA,
   glucoseFlag, hbFlag, patientGA, proteinFlag, screeningStatus, todayISO, trimester, visitIntervalWeeks,
 } from '../../core/clinical';
-import { Button, Card, Empty, FlagBadge, Grid, Note, STAGE_LABEL, StageBadge, Tag, TextArea } from '../../ui';
+import { Button, Card, Empty, FlagBadge, Grid, Note, STAGE_LABEL, Tag, TextArea } from '../../ui';
 import { dayPostpartum } from './helpers';
 
 const NEXT_STAGE: Partial<Record<Stage, Stage>> = { conceive: 'pregnancy', pregnancy: 'birth', birth: 'postpartum', postpartum: 'closed' };

@@ -1,11 +1,11 @@
 // Birth & postpartum module: birth plan, birth record, babies, postpartum checks, 6–8 week review.
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { Baby, BirthPlan, BirthRecord, Flag, Patient, PostpartumCheck } from '../../core/types';
 import { useStore, uid } from '../../core/store';
 import { apgarFlag, bpFlag, computeEdd, daysBetween, formatDate, formatGA, gaFromEdd, todayISO, worst } from '../../core/clinical';
 import type { GA } from '../../core/clinical';
-import { Button, Card, Checkbox, Empty, Field, FlagBadge, Grid, Input, Note, Segmented, Select, Stat, Table, Tag, TextArea, num } from '../../ui';
+import { Button, Card, Checkbox, Empty, Field, FlagBadge, Grid, Input, Note, Segmented, Select, Table, Tag, TextArea, num } from '../../ui';
 
 // ---------- local helpers ----------
 export const bloodLossFlag = (ml?: number): Flag => (ml == null ? 'green' : ml >= 1000 ? 'red' : ml >= 500 ? 'amber' : 'green');
@@ -73,7 +73,12 @@ export function BirthTab({ patient: p }: { patient: Patient }) {
   return (
     <div className="stack">
       {/* 1. Birth plan */}
-      <Card title="Birth plan" subtitle="Saved automatically. Discuss around weeks 34–37.">
+      <Card
+        title="Birth plan"
+        subtitle={b.date ? [plan.place || 'Place not decided', `feeding: ${plan.feeding}`, `${plan.painRelief.length} pain-relief choice(s)`].join(' · ') : 'Saved automatically. Discuss around weeks 34–37.'}
+        collapsible
+        defaultOpen={!b.date}
+      >
         <div className="stack">
           <Grid cols={2}>
             <Field label="Place of birth">
@@ -118,29 +123,13 @@ export function BirthTab({ patient: p }: { patient: Patient }) {
       <Card title="Birth record" subtitle="Fill in after the birth." flag={blFlag !== 'green' ? blFlag : undefined}>
         <div className="stack">
           <Grid cols={3}>
-            <Field label="Date of birth">
+            <Field label="Date of birth *">
               <Input type="date" value={b.date ?? ''} max={todayISO()} onChange={(e) => setBirth({ date: e.target.value || undefined })} />
             </Field>
             <Field label="Time">
               <Input type="time" value={b.time ?? ''} onChange={(e) => setBirth({ time: e.target.value || undefined })} />
             </Field>
-            <Field label="Gestational age at birth (GA)" help={eddOf(p) ? `Calculated from due date (EDD) ${formatDate(eddOf(p))}.` : 'No due date (EDD) recorded – set it in the Pregnancy tab.'}>
-              <div className="row gap-s" style={{ minHeight: 36 }}>
-                <strong className="num">{ga ? `${formatGA(ga)} weeks` : '—'}</strong>
-                {preterm && <Tag tone="amber">Preterm (&lt;37 weeks)</Tag>}
-                {ga && ga.weeks >= 42 && <Tag tone="amber">Post-term (≥42 weeks)</Tag>}
-              </div>
-            </Field>
-          </Grid>
-          <Grid cols={2}>
-            <Field label="Onset of labour">
-              <Segmented<BirthRecord['onset']>
-                value={b.onset}
-                options={[{ value: 'spontaneous', label: 'Spontaneous' }, { value: 'induced', label: 'Induced' }, { value: 'pre-labour caesarean', label: 'Pre-labour caesarean' }]}
-                onChange={(v) => setBirth({ onset: v })}
-              />
-            </Field>
-            <Field label="Mode of birth">
+            <Field label="Mode of birth *">
               <Select value={b.mode} onChange={(e) => setBirth({ mode: e.target.value as BirthRecord['mode'] })}>
                 <option value="">Choose…</option>
                 <option value="vaginal">Vaginal birth</option>
@@ -150,7 +139,20 @@ export function BirthTab({ patient: p }: { patient: Patient }) {
               </Select>
             </Field>
           </Grid>
+          <p className="small row gap-s wrap" style={{ margin: 0 }}>
+            <span>Gestational age at birth: <strong>{ga ? `${formatGA(ga)} weeks` : '—'}</strong></span>
+            {preterm && <Tag tone="amber">Preterm (&lt;37 weeks)</Tag>}
+            {ga && ga.weeks >= 42 && <Tag tone="amber">Post-term (≥42 weeks)</Tag>}
+            <span className="muted">{eddOf(p) ? `Calculated from due date (EDD) ${formatDate(eddOf(p))}.` : 'No due date (EDD) recorded: set it in the Pregnancy tab.'}</span>
+          </p>
           <Grid cols={2}>
+            <Field label="Onset of labour">
+              <Segmented<BirthRecord['onset']>
+                value={b.onset}
+                options={[{ value: 'spontaneous', label: 'Spontaneous' }, { value: 'induced', label: 'Induced' }, { value: 'pre-labour caesarean', label: 'Pre-labour caesarean' }]}
+                onChange={(v) => setBirth({ onset: v })}
+              />
+            </Field>
             <Field label="Blood loss (ml)" help="Estimated or measured total blood loss.">
               <Input type="number" min={0} step={50} value={b.bloodLossMl ?? ''} onChange={(e) => setBirth({ bloodLossMl: num(e.target.value) })} />
               {b.bloodLossMl != null && (
@@ -160,6 +162,8 @@ export function BirthTab({ patient: p }: { patient: Patient }) {
                 />
               )}
             </Field>
+          </Grid>
+          <Grid cols={2}>
             <Field label="Perineum">
               <Select value={b.perineum} onChange={(e) => setBirth({ perineum: e.target.value as BirthRecord['perineum'] })}>
                 <option value="">Choose…</option>
@@ -172,17 +176,17 @@ export function BirthTab({ patient: p }: { patient: Patient }) {
                 <option value="n/a">Not applicable (caesarean)</option>
               </Select>
             </Field>
+            <Field label="Complications during birth" help="e.g. shoulder dystocia, retained placenta, fever in labour. Leave empty if none.">
+              <TextArea value={b.complications} onChange={(e) => setBirth({ complications: e.target.value })} />
+            </Field>
           </Grid>
-          <Field label="Complications during birth" help="e.g. shoulder dystocia, retained placenta, fever in labour. Leave empty if none.">
-            <TextArea value={b.complications} onChange={(e) => setBirth({ complications: e.target.value })} />
-          </Field>
         </div>
       </Card>
 
       {/* 3. Babies */}
-      <Card title={`Baby${p.babies.length > 1 ? 'ies' : ''}`} subtitle="Add one record per baby (twins: add two)." actions={<Button onClick={addBaby}>+ Add baby</Button>}>
+      <Card title={p.babies.length > 1 ? 'Babies' : 'Baby'} subtitle="Add one record per baby (twins: add two)." actions={p.babies.length > 0 && <Button onClick={addBaby}>Add another baby</Button>}>
         {p.babies.length === 0 ? (
-          <Empty title="No baby recorded yet." action={<Button onClick={addBaby}>+ Add baby</Button>}>
+          <Empty title="No baby recorded yet." action={<Button onClick={addBaby}>Add baby</Button>}>
             After the birth, add the baby's weight and APGAR scores here.
           </Empty>
         ) : (
@@ -203,14 +207,14 @@ export function BirthTab({ patient: p }: { patient: Patient }) {
 
       {/* 4. Primary action */}
       {p.stage !== 'postpartum' && p.stage !== 'closed' ? (
-        <Card>
+        <div className="form-actions">
           <div className="row gap-m wrap">
-            <span className="muted">When the birth record is complete, start postpartum care.</span>
+            <span className="muted small">Fields marked * are needed to start postpartum care.</span>
             <div className="spacer" />
             <Button variant="primary" onClick={recordBirth}>Record birth &amp; start postpartum care</Button>
           </div>
-          {error && <div style={{ marginTop: 8 }}><Note tone="warn">{error}</Note></div>}
-        </Card>
+          {error && <div role="alert" style={{ marginTop: 8 }}><Note tone="warn">{error}</Note></div>}
+        </div>
       ) : (
         <Note>Birth recorded. This patient is in {p.stage === 'closed' ? 'a closed care episode' : 'postpartum care'}.</Note>
       )}
@@ -226,13 +230,15 @@ function BabyForm({ baby, index, onChange, onDelete }: { baby: Baby; index: numb
     <Input type="number" min={0} max={10} value={baby[k] ?? ''} onChange={(e) => onChange({ [k]: num(e.target.value) })} />
   );
   return (
-    <Card
-      title={<span className="row gap-s">{baby.name || `Baby ${index + 1}`} <FlagBadge flag={flag} /></span>}
-      actions={<Button variant="ghost" onClick={onDelete}>Delete</Button>}
-      flag={flag !== 'green' ? flag : undefined}
-    >
+    <div className="subsection">
+      <div className="subsection-head">
+        <h4>{baby.name || `Baby ${index + 1}`}</h4>
+        <FlagBadge flag={flag} />
+        <span className="spacer" />
+        <Button variant="ghost" onClick={onDelete}>Delete baby</Button>
+      </div>
       <div className="stack">
-        <Grid cols={3}>
+        <Grid cols={2}>
           <Field label="Name">
             <Input value={baby.name} placeholder="Optional" onChange={(e) => onChange({ name: e.target.value })} />
           </Field>
@@ -243,19 +249,21 @@ function BabyForm({ baby, index, onChange, onDelete }: { baby: Baby; index: numb
               onChange={(v) => onChange({ sex: v })}
             />
           </Field>
+        </Grid>
+        <Grid cols={2}>
+          <Field label="Birth weight (g)">
+            <Input type="number" min={200} max={7000} step={10} value={baby.weightG ?? ''} onChange={(e) => onChange({ weightG: num(e.target.value) })} />
+            {baby.weightG != null && (
+              <FlagLine
+                flag={wFlag}
+                reason={baby.weightG < 2500 ? `${baby.weightG} g: low birth weight (<2500 g) – monitor feeding, temperature and blood sugar.` : baby.weightG > 4500 ? `${baby.weightG} g: large baby (>4500 g) – monitor blood sugar.` : `${baby.weightG} g: normal range (2500–4500 g).`}
+              />
+            )}
+          </Field>
           <Field label="Length (cm)">
             <Input type="number" min={20} max={70} step={0.5} value={baby.lengthCm ?? ''} onChange={(e) => onChange({ lengthCm: num(e.target.value) })} />
           </Field>
         </Grid>
-        <Field label="Birth weight (g)">
-          <Input type="number" min={200} max={7000} step={10} value={baby.weightG ?? ''} onChange={(e) => onChange({ weightG: num(e.target.value) })} />
-          {baby.weightG != null && (
-            <FlagLine
-              flag={wFlag}
-              reason={baby.weightG < 2500 ? `${baby.weightG} g: low birth weight (<2500 g) – monitor feeding, temperature and blood sugar.` : baby.weightG > 4500 ? `${baby.weightG} g: large baby (>4500 g) – monitor blood sugar.` : `${baby.weightG} g: normal range (2500–4500 g).`}
-            />
-          )}
-        </Field>
         <Grid cols={3}>
           <Field label="APGAR at 1 min">{apgarInput('apgar1')}</Field>
           <Field label="APGAR at 5 min" help="7–10 normal, 4–6 moderately low, 0–3 low.">
@@ -271,7 +279,7 @@ function BabyForm({ baby, index, onChange, onDelete }: { baby: Baby; index: numb
           <TextArea value={baby.notes} placeholder="e.g. vitamin K given, first feed, skin-to-skin" onChange={(e) => onChange({ notes: e.target.value })} />
         </Field>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -332,6 +340,8 @@ export function PostpartumTab({ patient: p }: { patient: Patient }) {
   });
   const [form, setForm] = useState<NewCheck>(blankCheck);
   const set = (patch: Partial<NewCheck>) => setForm((f) => ({ ...f, ...patch }));
+  const [recording, setRecording] = useState(false);
+  const [allChecks, setAllChecks] = useState(false);
 
   if (!p.birth.date) {
     return (
@@ -363,6 +373,11 @@ export function PostpartumTab({ patient: p }: { patient: Patient }) {
     const c: PostpartumCheck = { ...form, id: uid(), dayPostpartum: dayOfCheck };
     updatePatient(p.id, (x) => ({ ...x, postpartum: [...x.postpartum, c] }));
     setForm(blankCheck());
+    setRecording(false);
+  };
+  const cancelCheck = () => {
+    setForm(blankCheck());
+    setRecording(false);
   };
 
   const history = [...p.postpartum].sort((a, b) => b.date.localeCompare(a.date));
@@ -382,31 +397,42 @@ export function PostpartumTab({ patient: p }: { patient: Patient }) {
 
   return (
     <div className="stack">
-      <Grid cols={4}>
-        <Stat label="Day after birth" value={dayNow} hint={`Born ${formatDate(birthDate)}${p.birth.time ? ` at ${p.birth.time}` : ''}`} />
-        <Stat label="Mode of birth" value={p.birth.mode || '—'} hint={p.birth.gaWeeks != null ? `At ${p.birth.gaWeeks} weeks` : undefined} />
-        <Stat label="Babies" value={p.babies.length} hint={p.babies.map((b) => b.name || 'baby').join(', ') || 'Add in Birth tab'} />
-        <Stat label="Feeding" value={feeding} hint={latest ? `Last check ${formatDate(latest.date)}` : 'From birth plan'} />
-      </Grid>
+      <Card>
+        <p className="summary-line">
+          <strong>Day {dayNow} after birth</strong>
+          <span className="muted">
+            {' '}· Born {formatDate(birthDate)}{p.birth.time ? ` at ${p.birth.time}` : ''} · {p.birth.mode || 'Mode not recorded'}{p.birth.gaWeeks != null ? ` at ${p.birth.gaWeeks} weeks` : ''} ·{' '}
+            {p.babies.length ? `${p.babies.length} ${p.babies.length > 1 ? 'babies' : 'baby'} (${p.babies.map((x) => x.name || 'unnamed').join(', ')})` : <Link to={`/patients/${p.id}/birth`}>Add baby in Birth tab</Link>} · Feeding: {feeding}
+          </span>
+        </p>
+      </Card>
 
       {/* Record a check */}
-      {p.stage !== 'closed' && (
+      {p.stage !== 'closed' && !recording && (
+        <div className="row gap-m wrap">
+          <span className="muted small">Record a check after each postpartum visit.</span>
+          <div className="spacer" />
+          <Button variant="primary" onClick={() => setRecording(true)}>Record a check</Button>
+        </div>
+      )}
+      {p.stage !== 'closed' && recording && (
         <Card title="Record a postpartum check" subtitle={dayOfCheck >= 0 ? `Day ${dayOfCheck} after birth` : 'Date is before the birth date.'} flag={formFlag !== 'green' ? formFlag : undefined}>
           <div className="stack">
-            <Grid cols={3}>
+            <Grid cols={2}>
               <Field label="Date of check">
                 <Input type="date" value={form.date} min={birthDate} max={today} onChange={(e) => set({ date: e.target.value || today })} />
               </Field>
-              <Field label="Blood pressure (BP) systolic" help="mmHg">
-                <Input type="number" min={60} max={250} value={form.systolic ?? ''} onChange={(e) => set({ systolic: num(e.target.value) })} />
-              </Field>
-              <Field label="Blood pressure (BP) diastolic" help="mmHg">
-                <Input type="number" min={30} max={160} value={form.diastolic ?? ''} onChange={(e) => set({ diastolic: num(e.target.value) })} />
+              <Field label="Blood pressure (mmHg)">
+                <div className="row gap-s">
+                  <Input type="number" min={60} max={250} placeholder="Systolic" aria-label="Systolic" value={form.systolic ?? ''} onChange={(e) => set({ systolic: num(e.target.value) })} />
+                  <span>/</span>
+                  <Input type="number" min={30} max={160} placeholder="Diastolic" aria-label="Diastolic" value={form.diastolic ?? ''} onChange={(e) => set({ diastolic: num(e.target.value) })} />
+                </div>
+                {form.systolic != null && form.diastolic != null && (
+                  <FlagLine flag={bp} reason={bp === 'green' ? `BP ${form.systolic}/${form.diastolic} mmHg: normal after birth (<150/100).` : bp === 'red' ? `BP ${form.systolic}/${form.diastolic} mmHg: severe (≥160/110) – urgent review.` : `BP ${form.systolic}/${form.diastolic} mmHg: raised after birth (≥150/100).`} />
+                )}
               </Field>
             </Grid>
-            {form.systolic != null && form.diastolic != null && (
-              <FlagLine flag={bp} reason={bp === 'green' ? `BP ${form.systolic}/${form.diastolic} mmHg: normal after birth (<150/100).` : bp === 'red' ? `BP ${form.systolic}/${form.diastolic} mmHg: severe (≥160/110) – urgent review.` : `BP ${form.systolic}/${form.diastolic} mmHg: raised after birth (≥150/100).`} />
-            )}
             <Grid cols={2}>
               <Field label="Bleeding (lochia)" help="Heavy = soaking a pad in 1–2 hours; very heavy = a pad an hour or large clots.">
                 <Segmented<PostpartumCheck['bleeding']>
@@ -441,31 +467,64 @@ export function PostpartumTab({ patient: p }: { patient: Patient }) {
                 {liveFlags.map((f, i) => <FlagLine key={i} flag={f.flag} reason={f.reason} />)}
               </div>
             )}
-            <div className="row">
+            <div className="row gap-s">
               <div className="spacer" />
-              <Button onClick={saveCheck} disabled={dayOfCheck < 0}>Save check</Button>
+              <Button variant="ghost" onClick={cancelCheck}>Cancel</Button>
+              <Button variant="primary" onClick={saveCheck} disabled={dayOfCheck < 0}>Save check</Button>
             </div>
           </div>
         </Card>
       )}
 
-      <Card title="Postpartum checks" subtitle="Newest first">
+      <Card
+        title="Postpartum checks"
+        subtitle="Newest first"
+        actions={history.length > 3 && <Button variant="ghost" onClick={() => setAllChecks(!allChecks)}>{allChecks ? 'Show latest 3' : `Show all ${history.length}`}</Button>}
+      >
         <Table
-          rows={history}
-          empty="No postpartum checks recorded yet. Use the form above after each visit."
+          rows={allChecks ? history : history.slice(0, 3)}
+          empty="No postpartum checks recorded yet."
           cols={[
             { head: '', cell: (c) => <FlagBadge flag={checkFlag(c)} /> },
-            { head: 'Date', cell: (c) => formatDate(c.date) },
-            { head: 'Day', cell: (c) => c.dayPostpartum, className: 'num' },
-            { head: 'BP', cell: (c) => (c.systolic != null && c.diastolic != null ? `${c.systolic}/${c.diastolic}` : '—'), className: 'num' },
+            { head: 'Date', cell: (c) => <div><span style={{ whiteSpace: 'nowrap' }}>{formatDate(c.date)}</span><div className="muted small">Day {c.dayPostpartum}</div></div> },
+            { head: 'BP', cell: (c) => (c.systolic != null && c.diastolic != null ? `${c.systolic}/${c.diastolic}` : '—') },
             { head: 'Bleeding', cell: (c) => c.bleeding },
-            { head: 'Wound', cell: (c) => (c.woundOk ? 'OK' : <Tag tone="amber">Concern</Tag>) },
             { head: 'Feeding', cell: (c) => c.feeding },
-            { head: 'Mood', cell: (c) => (c.moodConcern ? <Tag tone="amber">Concern</Tag> : 'OK') },
-            { head: 'Fever', cell: (c) => (c.fever ? <Tag tone="red">Yes</Tag> : 'No') },
+            {
+              head: 'Concerns',
+              cell: (c) => (c.woundOk && !c.moodConcern && !c.fever
+                ? <span className="muted">None</span>
+                : <span className="row gap-s wrap">{c.fever && <Tag tone="red">Fever</Tag>}{!c.woundOk && <Tag tone="amber">Wound</Tag>}{c.moodConcern && <Tag tone="amber">Mood</Tag>}</span>),
+            },
             { head: 'Notes', cell: (c) => <span className="small">{c.notes}</span> },
           ]}
         />
+      </Card>
+
+      <Card title="6–8 week review" subtitle={`${done} of ${items.length} done · usually 6–8 weeks after birth`} collapsible defaultOpen={dayNow >= 35 || done > 0 || p.stage === 'closed'}>
+        <div className="stack">
+          <div className="meter" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% complete`}>
+            <span className={pct === 100 ? 'full' : ''} style={{ width: `${pct}%` }} />
+          </div>
+          <Grid cols={2}>
+            <div className="stack-s">
+              <strong>Mother</strong>
+              {MOTHER_REVIEW.map((i) => <Checkbox key={i.id} checked={!!p.sixWeekReview[i.id]} onChange={(v) => toggle(i.id, v)} label={i.label} />)}
+            </div>
+            <div className="stack-s">
+              <strong>Baby</strong>
+              {BABY_REVIEW(hasBoy).map((i) => <Checkbox key={i.id} checked={!!p.sixWeekReview[i.id]} onChange={(v) => toggle(i.id, v)} label={i.label} />)}
+            </div>
+          </Grid>
+          {p.stage === 'closed' ? (
+            <Note>This care episode is closed.</Note>
+          ) : (
+            <div className="row">
+              <div className="spacer" />
+              <Button variant="primary" onClick={closeEpisode}>Close care episode</Button>
+            </div>
+          )}
+        </div>
       </Card>
 
       <Card title="Warning signs: tell parents to get urgent help" subtitle="Give this to every family at discharge." collapsible defaultOpen={false}>
@@ -492,32 +551,6 @@ export function PostpartumTab({ patient: p }: { patient: Patient }) {
             </ul>
           </div>
         </Grid>
-      </Card>
-
-      <Card title="6–8 week review" subtitle={`${done} of ${items.length} done`}>
-        <div className="stack">
-          <div className="meter" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% complete`}>
-            <span className={pct === 100 ? 'full' : ''} style={{ width: `${pct}%` }} />
-          </div>
-          <Grid cols={2}>
-            <div className="stack-s">
-              <strong>Mother</strong>
-              {MOTHER_REVIEW.map((i) => <Checkbox key={i.id} checked={!!p.sixWeekReview[i.id]} onChange={(v) => toggle(i.id, v)} label={i.label} />)}
-            </div>
-            <div className="stack-s">
-              <strong>Baby</strong>
-              {BABY_REVIEW(hasBoy).map((i) => <Checkbox key={i.id} checked={!!p.sixWeekReview[i.id]} onChange={(v) => toggle(i.id, v)} label={i.label} />)}
-            </div>
-          </Grid>
-          {p.stage === 'closed' ? (
-            <Note>This care episode is closed.</Note>
-          ) : (
-            <div className="row">
-              <div className="spacer" />
-              <Button variant="primary" onClick={closeEpisode}>Close care episode</Button>
-            </div>
-          )}
-        </div>
       </Card>
     </div>
   );

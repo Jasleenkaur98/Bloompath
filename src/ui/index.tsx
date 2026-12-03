@@ -1,5 +1,5 @@
 // Shared UI kit. Modules build every screen from these so the whole app looks and behaves the same.
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import type { Flag, Stage } from '../core/types';
 
@@ -7,6 +7,8 @@ import type { Flag, Stage } from '../core/types';
 export function Card({ title, subtitle, actions, children, flag, collapsible, defaultOpen = true }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children?: ReactNode; flag?: Flag; collapsible?: boolean; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   const closed = collapsible && !open;
+  const bodyId = useId();
+  const name = typeof title === 'string' ? title : 'section';
   return (
     <section className={`card ${flag ? `card-${flag}` : ''}`}>
       {(title || actions || collapsible) && (
@@ -18,12 +20,12 @@ export function Card({ title, subtitle, actions, children, flag, collapsible, de
           {(actions || collapsible) && (
             <div className="row gap-s">
               {!closed && actions}
-              {collapsible && <Button variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</Button>}
+              {collapsible && <Button variant="ghost" aria-expanded={open} aria-controls={bodyId} aria-label={`${open ? 'Hide' : 'Show'} ${name}`} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</Button>}
             </div>
           )}
         </header>
       )}
-      {!closed && children}
+      {collapsible ? <div id={bodyId}>{!closed && children}</div> : children}
     </section>
   );
 }

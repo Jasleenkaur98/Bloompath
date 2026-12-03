@@ -1,6 +1,5 @@
 // T4 Risk and complications: patient Risk tab + complication library page.
 import { useMemo, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Complication, Flag, Patient, RiskFactors } from '../../core/types';
 import { useStore, uid } from '../../core/store';
@@ -10,18 +9,16 @@ import { COMPLICATIONS, LIBRARY_STAGES, findComplication } from './library';
 import type { ComplicationInfo, LibraryStage } from './library';
 
 // ---------- Shared bits ----------
-const redBox: CSSProperties = { borderLeft: '4px solid var(--red)', background: 'var(--red-tint)', padding: '8px 12px', borderRadius: 'var(--r-md)' };
-const listStyle: CSSProperties = { margin: '4px 0 0', paddingLeft: 20 };
 
 function Section({ title, items, danger }: { title: string; items: string[]; danger?: boolean }) {
   if (!items.length) return null;
   const body = (
     <>
-      <h4 style={{ margin: 0, color: danger ? 'var(--red)' : undefined }}>{title}</h4>
-      <ul style={listStyle}>{items.map((i) => <li key={i}>{i}</li>)}</ul>
+      <h4>{title}</h4>
+      <ul className="list">{items.map((i) => <li key={i}>{i}</li>)}</ul>
     </>
   );
-  return danger ? <div style={redBox}>{body}</div> : <div>{body}</div>;
+  return <div className={danger ? 'callout-red' : undefined}>{body}</div>;
 }
 
 const STAGE_TEXT: Record<LibraryStage, string> = Object.fromEntries(LIBRARY_STAGES.map((s) => [s.value, s.label])) as Record<LibraryStage, string>;
@@ -67,6 +64,21 @@ export function ComplicationLibrary() {
     return n;
   });
 
+  const card = (c: ComplicationInfo, showStage: boolean) => {
+    const isOpen = open.has(c.id);
+    return (
+      <Card
+        key={c.id}
+        title={c.name}
+        subtitle={c.alsoKnownAs.join(' · ')}
+        actions={<>{showStage && <Tag tone="brand">{STAGE_TEXT[c.stage]}</Tag>}<Button variant="ghost" aria-expanded={isOpen} aria-controls={`cx-${c.id}`} onClick={() => toggle(c.id)}>{isOpen ? 'Hide details' : 'Show details'}</Button></>}
+      >
+        <p style={{ margin: 0 }}>{c.summary}</p>
+        <div id={`cx-${c.id}`} role="region" aria-label={`${c.name} details`} hidden={!isOpen} style={{ marginTop: 12 }}>{isOpen && <ComplicationDetails c={c} />}</div>
+      </Card>
+    );
+  };
+
   return (
     <div className="stack">
       <PageHeader title="Complications library" subtitle="Symptoms, warning signs and first actions for common pregnancy complications." />
@@ -81,22 +93,19 @@ export function ComplicationLibrary() {
           <Segmented<StageFilter> value={stage} onChange={setStage} options={[{ value: 'all', label: 'All' }, ...LIBRARY_STAGES]} />
         </Field>
       </div>
-      <p className="muted small">{list.length} of {COMPLICATIONS.length} shown. Click a card to see full details.</p>
+      <p className="muted small">{list.length} of {COMPLICATIONS.length} shown. Use “Show details” for symptoms, warning signs and first actions.</p>
       {!list.length && <Empty title="No matching complications.">Try a different word or choose “All” stages.</Empty>}
-      {list.map((c) => {
-        const isOpen = open.has(c.id);
-        return (
-          <Card
-            key={c.id}
-            title={<span role="button" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => toggle(c.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(c.id); } }}>{c.name}</span>}
-            subtitle={c.alsoKnownAs.join(' · ')}
-            actions={<><Tag tone="brand">{STAGE_TEXT[c.stage]}</Tag><Button variant="ghost" aria-expanded={isOpen} onClick={() => toggle(c.id)}>{isOpen ? 'Hide details' : 'Show details'}</Button></>}
-          >
-            <p style={{ margin: 0, cursor: 'pointer' }} onClick={() => toggle(c.id)}>{c.summary}</p>
-            {isOpen && <div style={{ marginTop: 12 }}><ComplicationDetails c={c} /></div>}
-          </Card>
-        );
-      })}
+      {stage === 'all'
+        ? LIBRARY_STAGES.map((group) => {
+          const items = list.filter((c) => c.stage === group.value);
+          return items.length > 0 && (
+            <div key={group.value} className="stack-s">
+              <h2 style={{ margin: '8px 0 0' }}>{group.label}</h2>
+              {items.map((c) => card(c, false))}
+            </div>
+          );
+        })
+        : list.map((c) => card(c, true))}
     </div>
   );
 }
@@ -209,7 +218,7 @@ function RiskAssessment({ patient }: { patient: Patient }) {
         <div>
           <h4 style={{ margin: '0 0 6px' }}>Suggested next steps from risk factors</h4>
           {recs.length ? (
-            <ul style={listStyle}>{recs.map((r) => <li key={r.text}>{r.text} <span className="muted small">({r.why})</span></li>)}</ul>
+            <ul className="list">{recs.map((r) => <li key={r.text}>{r.text} <span className="muted small">({r.why})</span></li>)}</ul>
           ) : <p className="muted" style={{ margin: 0 }}>No extra steps: routine care schedule applies.</p>}
         </div>
         {editing ? (

@@ -1,5 +1,5 @@
 // Patient page: header with key facts + journey bar + tabs. Each tab is owned by a feature module.
-import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { usePatient } from '../core/store';
 import type { Patient, Stage } from '../core/types';
 import { ageYears, computeAlerts, formatDate, formatGA, patientGA, riskScore, trimester } from '../core/clinical';
@@ -36,6 +36,8 @@ export function JourneyBar({ patient }: { patient: Patient }) {
 export default function PatientShell() {
   const { id } = useParams();
   const p = usePatient(id);
+  const location = useLocation();
+  const navigate = useNavigate();
   if (!p) return <div className="empty"><strong>Patient not found.</strong> <Link to="/patients">Back to patients</Link></div>;
   const ga = p.stage === 'pregnancy' ? patientGA(p) : undefined;
   const alerts = computeAlerts(p);
@@ -50,6 +52,7 @@ export default function PatientShell() {
     { to: 'postpartum', label: 'Postpartum' },
     { to: 'education', label: 'Education' },
   ];
+  const current = tabs.find((t) => location.pathname.endsWith('/' + t.to))?.to ?? 'overview';
   return (
     <div>
       <div className="patient-head">
@@ -74,9 +77,15 @@ export default function PatientShell() {
         </div>
         <JourneyBar patient={p} />
       </div>
-      <nav className="tabs">
+      <nav className="tabs" aria-label="Patient sections">
         {tabs.map((t) => <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? 'active' : '')}>{t.label}</NavLink>)}
       </nav>
+      <label className="field tabs-select">
+        <span className="field-label">Section</span>
+        <select className="input" value={current} onChange={(e) => navigate(e.target.value)}>
+          {tabs.map((t) => <option key={t.to} value={t.to}>{t.label}</option>)}
+        </select>
+      </label>
       <Routes>
         <Route index element={<Navigate to={p.stage === 'conceive' ? 'conceive' : p.stage === 'postpartum' ? 'postpartum' : p.stage === 'birth' ? 'birth' : 'overview'} replace />} />
         <Route path="overview" element={<PatientOverview patient={p} />} />

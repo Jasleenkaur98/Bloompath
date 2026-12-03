@@ -16,7 +16,7 @@ const previewEdd = (p: PregnancyData): ISODate | undefined => {
 };
 
 const Err = ({ children }: { children?: ReactNode }) =>
-  children ? <span className="small" style={{ color: 'var(--red)', fontWeight: 500 }}>{children}</span> : null;
+  children ? <span className="field-error">{children}</span> : null;
 
 export function PatientForm() {
   const { id } = useParams();
@@ -85,30 +85,12 @@ function FormInner({ existing }: { existing?: Patient }) {
         subtitle="Only name and date of birth are required. You can add the rest later."
       />
 
-      <Card title="Personal">
+      <Card title="Basic details" subtitle="Required">
         <Grid cols={3}>
-          <Field label="First name *"><Input value={d.firstName} onChange={(e) => set('firstName', e.target.value)} autoFocus={!existing} />{tried && <Err>{errors.firstName}</Err>}</Field>
-          <Field label="Last name *"><Input value={d.lastName} onChange={(e) => set('lastName', e.target.value)} />{tried && <Err>{errors.lastName}</Err>}</Field>
+          <Field label="First name *"><Input value={d.firstName} aria-invalid={tried && !!errors.firstName} onChange={(e) => set('firstName', e.target.value)} autoFocus={!existing} />{tried && <Err>{errors.firstName}</Err>}</Field>
+          <Field label="Last name *"><Input value={d.lastName} aria-invalid={tried && !!errors.lastName} onChange={(e) => set('lastName', e.target.value)} />{tried && <Err>{errors.lastName}</Err>}</Field>
           <Field label="Date of birth *" help={d.dob && !errors.dob ? `${ageYears(d.dob)} years old` : undefined}>
-            <Input type="date" value={d.dob} max={today} onChange={(e) => set('dob', e.target.value)} />{tried && <Err>{errors.dob}</Err>}
-          </Field>
-          <Field label="Phone"><Input type="tel" value={d.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+49 …" /></Field>
-          <Field label="Email"><Input type="email" value={d.email} onChange={(e) => set('email', e.target.value)} /></Field>
-          <Field label="Health insurance" help="e.g. TK, AOK, private"><Input value={d.insurance} onChange={(e) => set('insurance', e.target.value)} /></Field>
-          <Field label="Partner / support person"><Input value={d.partnerName} onChange={(e) => set('partnerName', e.target.value)} /></Field>
-          <Field label="Preferred language">
-            <Segmented<Patient['language']> value={d.language} onChange={(v) => set('language', v)} options={[{ value: 'de', label: 'German' }, { value: 'en', label: 'English' }, { value: 'other', label: 'Other' }]} />
-          </Field>
-          <Field label="Next appointment"><Input type="date" value={d.nextAppointment ?? ''} onChange={(e) => set('nextAppointment', e.target.value || undefined)} /></Field>
-        </Grid>
-      </Card>
-
-      <Card title="Body">
-        <Grid cols={3}>
-          <Field label="Height (cm)"><Input type="number" inputMode="numeric" min={120} max={220} value={d.heightCm ?? ''} onChange={(e) => set('heightCm', num(e.target.value))} /></Field>
-          <Field label="Weight before pregnancy (kg)" help="Self-reported is fine."><Input type="number" inputMode="decimal" min={30} max={250} step="0.1" value={d.weightKg ?? ''} onChange={(e) => set('weightKg', num(e.target.value))} /></Field>
-          <Field label="Body mass index (BMI)" help="Calculated automatically.">
-            <div style={{ padding: '8px 0' }}>{b != null ? <><strong>{b}</strong> <span className="muted">· {bmiCategory(b)}</span></> : <span className="muted">Enter height and weight</span>}</div>
+            <Input type="date" value={d.dob} max={today} aria-invalid={tried && !!errors.dob} onChange={(e) => set('dob', e.target.value)} />{tried && <Err>{errors.dob}</Err>}
           </Field>
         </Grid>
       </Card>
@@ -171,7 +153,7 @@ function FormInner({ existing }: { existing?: Patient }) {
                 <p className="muted small">Enter the dates above to calculate the due date (EDD) and current week.</p>
               )}
 
-              <Grid cols={4}>
+              <Grid cols={2}>
                 <Field label="Pregnancies incl. this (gravida)"><Input type="number" min={1} max={20} value={preg.gravida} onChange={(e) => setPreg({ gravida: num(e.target.value) ?? 1 })} /></Field>
                 <Field label="Previous births (para)" help="Births from 24 weeks."><Input type="number" min={0} max={20} value={preg.para} onChange={(e) => setPreg({ para: num(e.target.value) ?? 0 })} /></Field>
                 <Field label="Number of babies">
@@ -189,9 +171,32 @@ function FormInner({ existing }: { existing?: Patient }) {
         </div>
       </Card>
 
-      {tried && hasErrors && <Note tone="warn">Please fix the highlighted fields above.</Note>}
+      <Card title="Contact and clinic details" subtitle="Optional. Add now or later." collapsible defaultOpen={!!existing}>
+        <Grid cols={2}>
+          <Field label="Phone"><Input type="tel" value={d.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+49 …" /></Field>
+          <Field label="Email"><Input type="email" value={d.email} onChange={(e) => set('email', e.target.value)} /></Field>
+          <Field label="Partner / support person"><Input value={d.partnerName} onChange={(e) => set('partnerName', e.target.value)} /></Field>
+          <Field label="Preferred language">
+            <Segmented<Patient['language']> value={d.language} onChange={(v) => set('language', v)} options={[{ value: 'de', label: 'German' }, { value: 'en', label: 'English' }, { value: 'other', label: 'Other' }]} />
+          </Field>
+          <Field label="Health insurance" help="e.g. TK, AOK, private"><Input value={d.insurance} onChange={(e) => set('insurance', e.target.value)} /></Field>
+          <Field label="Next appointment"><Input type="date" value={d.nextAppointment ?? ''} onChange={(e) => set('nextAppointment', e.target.value || undefined)} /></Field>
+        </Grid>
+      </Card>
 
-      <div className="row gap-s">
+      <Card title="Height and weight" subtitle="Optional. Used for BMI and weight-gain guidance." collapsible defaultOpen={!!existing}>
+        <Grid cols={3}>
+          <Field label="Height (cm)"><Input type="number" inputMode="numeric" min={120} max={220} value={d.heightCm ?? ''} onChange={(e) => set('heightCm', num(e.target.value))} /></Field>
+          <Field label="Weight before pregnancy (kg)" help="Self-reported is fine."><Input type="number" inputMode="decimal" min={30} max={250} step="0.1" value={d.weightKg ?? ''} onChange={(e) => set('weightKg', num(e.target.value))} /></Field>
+          <Field label="Body mass index (BMI)" help="Calculated automatically.">
+            <div style={{ padding: '8px 0' }}>{b != null ? <><strong>{b}</strong> <span className="muted">· {bmiCategory(b)}</span></> : <span className="muted">Enter height and weight</span>}</div>
+          </Field>
+        </Grid>
+      </Card>
+
+      {tried && hasErrors && <div role="alert"><Note tone="warn">Please fix the highlighted fields above.</Note></div>}
+
+      <div className="form-actions row gap-s">
         <Button variant="primary" type="submit">{existing ? 'Save changes' : 'Save patient'}</Button>
         <Button type="button" onClick={() => navigate(existing ? `/patients/${existing.id}` : '/patients')}>Cancel</Button>
         <div className="spacer" />
