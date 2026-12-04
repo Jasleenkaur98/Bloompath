@@ -1,5 +1,8 @@
 // Patient page: header with key facts + journey bar + tabs. Each tab is owned by a feature module.
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { usePortal } from '../auth/portal';
+import { TherapyTab } from '../portals/TherapyTab';
 import { usePatient } from '../core/store';
 import type { Patient, Stage } from '../core/types';
 import { ageYears, computeAlerts, formatDate, formatGA, patientGA, riskScore, trimester } from '../core/clinical';
@@ -38,6 +41,10 @@ export default function PatientShell() {
   const p = usePatient(id);
   const location = useLocation();
   const navigate = useNavigate();
+  const { act } = usePortal();
+  const viewed = p?.id;
+  // Log record views once per patient opened.
+  useEffect(() => { if (viewed) act('Viewed record', undefined, viewed); }, [viewed]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return <div className="empty"><strong>Patient not found.</strong> <Link to="/patients">Back to patients</Link></div>;
   const ga = p.stage === 'pregnancy' ? patientGA(p) : undefined;
   const alerts = computeAlerts(p);
@@ -45,6 +52,7 @@ export default function PatientShell() {
   const risk = riskScore(p);
   const tabs = [
     { to: 'overview', label: 'Overview' },
+    { to: 'therapy', label: 'Therapy' },
     { to: 'conceive', label: 'Conceive' },
     { to: 'pregnancy', label: 'Pregnancy' },
     { to: 'risk', label: `Risk & alerts${alerts.length ? ` (${alerts.length})` : ''}` },
@@ -89,6 +97,7 @@ export default function PatientShell() {
       <Routes>
         <Route index element={<Navigate to={p.stage === 'conceive' ? 'conceive' : p.stage === 'postpartum' ? 'postpartum' : p.stage === 'birth' ? 'birth' : 'overview'} replace />} />
         <Route path="overview" element={<PatientOverview patient={p} />} />
+        <Route path="therapy" element={<TherapyTab patient={p} />} />
         <Route path="conceive" element={<ConceiveTab patient={p} />} />
         <Route path="pregnancy" element={<PregnancyTab patient={p} />} />
         <Route path="risk" element={<RiskTab patient={p} />} />

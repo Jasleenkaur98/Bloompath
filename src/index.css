@@ -64,6 +64,13 @@ a:hover { color: var(--brand-hover); }
 .sidebar { background: var(--ink); color: var(--ink-text); padding: 24px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
 .logo { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); padding: 0 12px 24px; color: #fff; letter-spacing: -0.01em; }
 .logo span { color: #7cc8da; }
+.brand-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 0 4px 16px; }
+.brand-row .logo { padding: 0; }
+.role-badge { font-size: 11px; font-weight: 600; line-height: 1.6; padding: 0 7px; border-radius: 999px; border: 1px solid #2f5865; color: #7cc8da; white-space: nowrap; }
+.user-card { display: flex; align-items: center; gap: 10px; padding: 12px 4px; margin-bottom: 12px; border-top: 1px solid #23454f; border-bottom: 1px solid #23454f; }
+.avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; }
+.user-name { color: #fff; font-weight: 600; font-size: var(--fs-sm); line-height: 1.3; }
+.user-title { color: var(--ink-muted); font-size: var(--fs-xs); line-height: 1.4; }
 .nav a { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: var(--r-md); color: var(--ink-text); text-decoration: none; font-weight: 500; font-size: 15px; transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out); }
 .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
 .nav a.active { background: rgba(124,200,218,.16); color: #fff; box-shadow: inset 2px 0 0 #7cc8da; }
@@ -102,7 +109,10 @@ a:hover { color: var(--brand-hover); }
   .app { grid-template-columns: 1fr; align-content: start; }
   .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; row-gap: 4px; padding: 8px 12px; }
   .logo { order: 0; padding: 0; font-size: var(--fs-md); }
-  .sidebar-foot { order: 1; margin: 0 0 0 auto; padding: 0; }
+  .brand-row { order: 0; padding: 0; }
+  .user-card { order: 1; width: 100%; margin: 0; padding: 6px 0; border-bottom: 0; }
+  .avatar { width: 32px; height: 32px; }
+  .sidebar-foot { order: 0; margin: 0 0 0 auto; padding: 0; }
   .sidebar-foot-text { display: none; }
   .sidebar-foot button { margin-top: 0; }
   .nav { order: 2; width: 100%; flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; }
@@ -191,7 +201,7 @@ a:hover { color: var(--brand-hover); }
 .journey-step:first-child { border-radius: var(--r-md) 0 0 var(--r-md); } .journey-step:last-child { border-radius: 0 var(--r-md) var(--r-md) 0; }
 .journey-step.done { background: var(--brand-tint); color: var(--brand-hover); }
 .journey-step.current { background: var(--brand); color: #fff; font-weight: 700; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 24px; overflow-x: auto; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 24px; flex-wrap: wrap; }
 .tabs a { padding: 10px 12px; text-decoration: none; color: var(--muted); font-weight: 500; font-size: 15px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: color 120ms var(--ease-out), border-color 120ms var(--ease-out); }
 .tabs a:hover { color: var(--text); border-bottom-color: var(--input-line); }
 .tabs a.active { color: var(--brand); border-bottom-color: var(--brand); }
@@ -226,6 +236,15 @@ h4 { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 700; l
 .grid-lists { grid-template-columns: repeat(3, minmax(0,1fr)); }
 @media (max-width: 1000px) { .grid-lists { grid-template-columns: 1fr; } }
 .chart-scroll { overflow-x: auto; }
+
+/* Login screens */
+.login { min-height: 100vh; display: flex; justify-content: center; padding: 32px 16px; }
+.login-box { width: 100%; max-width: 440px; }
+.logo.logo-dark { color: var(--text); padding: 0; }
+.logo.logo-dark span { color: var(--brand); }
+.login-roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.login-roles a { text-align: center; padding: 8px; border: 1px solid var(--input-line); border-radius: var(--r-md); background: var(--surface); color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; text-decoration: none; }
+.login-roles a[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 
 @media print {
   .sidebar, .tabs, .tabs-select, .btn, .journey { display: none !important; }

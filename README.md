@@ -3,6 +3,11 @@
 Clinic web app that follows a patient from trying to conceive through pregnancy, birth and postpartum.
 Demo build: fictional patients, data stored in the browser (localStorage).
 
+## Portals (demo)
+Separate logins at `#/login/patient`, `#/login/staff` and `#/login/admin`. Fictional demo accounts are listed on each login screen.
+Admins can register patients or import them from `.xlsx`/`.csv` (contact and appointment details only).
+**This is not security:** all checks and data live in the browser. Real use needs a secure backend.
+
 ## Run
     npm install
     npm run dev        # http://localhost:5173

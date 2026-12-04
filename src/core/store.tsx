@@ -39,6 +39,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** Limits everything below to the given patients (demo of care-team scoping). */
+export function ScopedStore({ ids, onAdd, onChange, children }: { ids: string[]; onAdd: (id: string) => void; onChange: (id: string) => void; children: ReactNode }) {
+  const base = useStore();
+  const allowed = (id: string) => ids.includes(id);
+  const value: Store = {
+    ...base,
+    patients: base.patients.filter((p) => allowed(p.id)),
+    addPatient: (p) => { base.addPatient(p); onAdd(p.id); },
+    updatePatient: (id, fn) => { if (allowed(id)) { base.updatePatient(id, fn); onChange(id); } },
+    deletePatient: (id) => { if (allowed(id)) { base.deletePatient(id); onChange(id); } },
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
 export function useStore(): Store {
   const s = useContext(Ctx);
   if (!s) throw new Error('useStore outside StoreProvider');
